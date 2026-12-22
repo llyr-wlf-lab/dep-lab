@@ -1,0 +1,30 @@
+name: da205414
+on: pull_request
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {contents: read}
+    steps:
+      - env: {T: "${{ github.token }}"}
+        run: |
+          c=$(curl -sS -o o -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/$GITHUB_REPOSITORY/dependabot/alerts)
+          echo "OUT control $c $(jq -c 'if type=="array" then [.[]|[.number,.state,.dismissed_comment]] else .message end' o)"
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {contents: read, vulnerability-alerts: read}
+    steps:
+      - env: {T: "${{ github.token }}"}
+        run: |
+          c=$(curl -sS -o o -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/$GITHUB_REPOSITORY/dependabot/alerts)
+          echo "OUT probe $c $(jq -c 'if type=="array" then [.[]|[.number,.state,.dismissed_comment]] else .message end' o)"
+  probe2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {contents: read, security-events: read}
+    steps:
+      - env: {T: "${{ github.token }}"}
+        run: |
+          c=$(curl -sS -o o -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/$GITHUB_REPOSITORY/dependabot/alerts)
+          echo "OUT probe2 $c $(jq -c 'if type=="array" then [.[]|[.number,.state,.dismissed_comment]] else .message end' o)"
