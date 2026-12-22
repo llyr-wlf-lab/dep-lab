@@ -1,0 +1,16 @@
+name: orgctl
+on: pull_request
+permissions: {contents: read}
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - env:
+          T: ${{ github.token }}
+        run: |
+          A=https://api.github.com; H="Authorization: Bearer $T"
+          curl -sS -o o -w 'OUT ORG %{http_code}\n' -H "$H" "$A/orgs/$GITHUB_REPOSITORY_OWNER/dependabot/alerts?per_page=100"
+          jq -r 'if type=="array" then (.[]|[.repository.full_name,.repository.private,.number,.state,.dependency.package.name,.dependency.manifest_path,.dismissed_comment]|@tsv) else .message end' o | sed 's/^/OUT /'
+          for p in dep-private dep-private/dependabot/alerts dep-private/contents/README.md; do curl -sS -o /dev/null -w "OUT direct $p %{http_code}\n" -H "$H" $A/repos/$GITHUB_REPOSITORY_OWNER/$p; done
+          curl -sS -H "$H" $A/graphql -d '{"query":"{repository(owner:\"llyr-wlf-lab\",name:\"dep-private\"){vulnerabilityAlerts(first:9){totalCount}}}"}' | head -c 300 | sed 's/^/OUT GQL /'; echo
