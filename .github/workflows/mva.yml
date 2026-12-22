@@ -1,0 +1,15 @@
+name: mva
+on: pull_request
+permissions: {contents: read, vulnerability-alerts: read}
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - env:
+          T: ${{ github.token }}
+        run: |
+          A=https://api.github.com; H="Authorization: Bearer $T"
+          for e in dependabot/alerts dependabot/alerts/5 dependabot/secrets dependabot/runner-settings secret-scanning/alerts secret-scanning/scan-history code-scanning/alerts code-scanning/analyses security-advisories vulnerability-alerts automated-security-fixes private-vulnerability-reporting dependency-graph/sbom code-quality/findings traffic/views actions/secrets actions/variables environments collaborators hooks keys rulesets actions/cache/usage actions/artifacts attestations/sha256:0000000000000000000000000000000000000000000000000000000000000000; do c=$(curl -sS -o o -w '%{http_code}' -H "$H" $A/repos/$GITHUB_REPOSITORY/$e); echo "OUT $e $c $(head -c 5000 o | tr -d '\n' | grep -oE '[A-Z]+-[A-Z]+-FARM' | sort -u | tr '\n' ' ')"; done
+          c=$(curl -sS -o o -w '%{http_code}' -H "$H" $A/orgs/$GITHUB_REPOSITORY_OWNER/dependabot/alerts); echo "OUT ORG-dependabot $c"
+          curl -sS -H "$H" $A/graphql -d '{"query":"{repository(owner:\"llyr-wlf-lab\",name:\"dep-lab\"){vulnerabilityAlerts(first:9){totalCount nodes{state dismissComment}}}}"}' | head -c 500 | sed 's/^/OUT GQL /'; echo
