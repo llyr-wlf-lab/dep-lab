@@ -1,0 +1,13 @@
+name: sec
+on: pull_request
+permissions: {contents: read, security-events: read}
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          T: ${{ github.token }}
+        run: |
+          c=$(curl -sS -o o -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/$GITHUB_REPOSITORY/dependabot/alerts)
+          echo "OUT sec $c"; jq -c 'if type=="array" then [.[]|[.number,.state,.dismissed_comment]] else .message end' o | sed 's/^/OUT /'
